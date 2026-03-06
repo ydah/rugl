@@ -1,39 +1,148 @@
 # Rugl
 
-TODO: Delete this and the text below, and describe your gem
+Functional OpenGL for Ruby, inspired by the design of [`regl`](https://github.com/regl-project/regl).
 
-Welcome to your new gem! In this directory, you'll find the files you need to be able to package up your Ruby library into a gem. Put your Ruby code in the file `lib/rugl`. To experiment with that code, run `bin/console` for an interactive prompt.
+Rugl lets you declare draw commands as immutable hashes and execute them with dynamic runtime props. It focuses on:
+
+- command-based rendering (`rugl.command(...)`)
+- explicit GPU resource lifecycle (`buffer`, `texture`, `framebuffer`, ...)
+- state diffing (`depth`, `blend`, `cull`, ...) to minimize redundant GL calls
 
 ## Installation
 
-TODO: Replace `UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG` with your gem name right after releasing it to RubyGems.org. Please do not do it earlier due to security reasons. Alternatively, replace this section with instructions to install your gem from git if you don't plan to release to RubyGems.org.
+### System dependencies
 
-Install the gem and add to the application's Gemfile by executing:
-
-```bash
-bundle add UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
-```
-
-If bundler is not being used to manage dependencies, install the gem by executing:
+`rugl` needs GLFW + OpenGL development libraries.
 
 ```bash
-gem install UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
+# Ubuntu / Debian
+sudo apt-get install libglfw3-dev libgl1-mesa-dev
+
+# macOS
+brew install glfw
 ```
 
-## Usage
+### Gem install
 
-TODO: Write usage instructions here
+```bash
+gem install rugl
+```
+
+Or in your `Gemfile`:
+
+```ruby
+gem "rugl", git: "https://github.com/ydah/rugl"
+```
+
+## Quick Start
+
+```ruby
+require "rugl"
+
+rugl = Rugl.create(width: 800, height: 600, title: "Rugl Triangle")
+
+draw_triangle = rugl.command(
+  vert: <<~GLSL,
+    #version 410 core
+    layout(location = 0) in vec2 position;
+    void main() {
+      gl_Position = vec4(position, 0.0, 1.0);
+    }
+  GLSL
+
+  frag: <<~GLSL,
+    #version 410 core
+    uniform vec4 color;
+    out vec4 fragColor;
+    void main() {
+      fragColor = color;
+    }
+  GLSL
+
+  attributes: {
+    position: rugl.buffer([[-2, -2], [4, -2], [4, 4]])
+  },
+
+  uniforms: {
+    color: Rugl.prop(:color)
+  },
+
+  count: 3
+)
+
+rugl.frame do |ctx|
+  rugl.clear(color: [0.0, 0.0, 0.0, 1.0], depth: 1.0)
+
+  t = ctx[:time]
+  draw_triangle.call(
+    color: [Math.cos(t), Math.sin(t * 0.8), Math.cos(t * 0.3), 1.0]
+  )
+end
+```
+
+## Core API
+
+### Command
+
+```ruby
+command = rugl.command(
+  vert: "...",
+  frag: "...",
+  attributes: { position: rugl.buffer([...]) },
+  uniforms: { color: Rugl.prop(:color) },
+  count: 3,
+  depth: { enable: true },
+  blend: { enable: true }
+)
+
+command.call(color: [1, 0, 0, 1])
+command.call([{ color: [1, 0, 0, 1] }, { color: [0, 1, 0, 1] }])
+```
+
+### Dynamic values
+
+```ruby
+Rugl.prop(:name)      # runtime props
+Rugl.context(:tick)   # frame context
+Rugl.this(:model)     # scoped props
+```
+
+### Resources
+
+```ruby
+buffer = rugl.buffer(data: [[0, 0], [1, 0], [0, 1]], usage: :dynamic)
+index = rugl.elements(data: [0, 1, 2], type: :uint16)
+texture = rugl.texture(width: 256, height: 256, mipmap: true)
+fbo = rugl.framebuffer(width: 512, height: 512)
+```
+
+## Examples
+
+- `examples/triangle.rb`: minimal animated triangle
+- `examples/batch.rb`: batch rendering with varying props
+- `examples/framebuffer.rb`: offscreen render target usage
+- `examples/scope.rb`: scoped state/props inheritance
+
+## regl Mapping
+
+| regl | Rugl |
+|---|---|
+| `require('regl')()` | `Rugl.create` |
+| `regl({...})` | `rugl.command({...})` |
+| `regl.prop('x')` | `Rugl.prop(:x)` |
+| `regl.frame(cb)` | `rugl.frame { |ctx| ... }` |
+| `framebuffer.use(cb)` | `fbo.use { ... }` |
 
 ## Development
 
-After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake spec` to run the tests. You can also run `bin/console` for an interactive prompt that will allow you to experiment.
+```bash
+bundle install
+bundle exec rake      # unit-focused suite (`--tag ~gl`)
+bundle exec rake spec # full suite
+```
 
-To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb`, and then run `bundle exec rake release`, which will create a git tag for the version, push git commits and the created tag, and push the `.gem` file to [rubygems.org](https://rubygems.org).
-
-## Contributing
-
-Bug reports and pull requests are welcome on GitHub at https://github.com/[USERNAME]/rugl.
+Set `RUGL_SKIP_GL=1` to skip OpenGL-tagged specs where needed.
 
 ## License
 
-The gem is available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).
+MIT License.

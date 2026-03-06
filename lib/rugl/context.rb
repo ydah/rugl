@@ -39,8 +39,8 @@ module Rugl
       @profile = profile
       @samples = samples
       @window = window
-      @gl = gl || load_gl_backend
-      @glfw = glfw || load_glfw_backend
+      @gl = gl
+      @glfw = glfw
       @state_manager = state_manager || default_state_manager
       @resources = []
       @shader_cache = {}
@@ -264,6 +264,8 @@ module Rugl
     end
 
     def setup_default_window
+      @gl ||= load_gl_backend
+      @glfw ||= load_glfw_backend
       return if @window
       return unless @glfw
 
@@ -484,7 +486,7 @@ module Rugl
       return GL if Object.const_defined?(:GL)
 
       nil
-    rescue LoadError
+    rescue StandardError
       nil
     end
 
@@ -493,7 +495,7 @@ module Rugl
       return GLFW if Object.const_defined?(:GLFW)
 
       nil
-    rescue LoadError
+    rescue StandardError
       nil
     end
 

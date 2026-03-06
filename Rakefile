@@ -5,4 +5,8 @@ require "rspec/core/rake_task"
 
 RSpec::Core::RakeTask.new(:spec)
 
-task default: :spec
+RSpec::Core::RakeTask.new(:spec_unit) do |task|
+  task.rspec_opts = "--tag ~gl"
+end
+
+task default: :spec_unit
