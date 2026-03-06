@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rugl"
+Dir[File.join(__dir__, "support/**/*.rb")].sort.each { |path| require path }
 
 RSpec.configure do |config|
   # Enable flags like --only-failures and --next-failure
@@ -11,5 +12,11 @@ RSpec.configure do |config|
 
   config.expect_with :rspec do |c|
     c.syntax = :expect
+  end
+
+  config.include RuglSpec::FakeGLFactory
+
+  if ENV["RUGL_SKIP_GL"]
+    config.filter_run_excluding gl: true
   end
 end

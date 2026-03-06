@@ -41,7 +41,7 @@ module Rugl
       @window = window
       @gl = gl || load_gl_backend
       @glfw = glfw || load_glfw_backend
-      @state_manager = state_manager || NoopStateManager.new
+      @state_manager = state_manager || default_state_manager
       @resources = []
       @shader_cache = {}
       @scope_stack = []
@@ -216,7 +216,50 @@ module Rugl
       resource
     end
 
+    def buffer(source)
+      Resources::Buffer.new(self, source)
+    end
+
+    def elements(source)
+      Resources::Elements.new(self, source)
+    end
+
+    def texture(source = {})
+      Resources::Texture.new(self, source)
+    end
+
+    def renderbuffer(opts)
+      Resources::Renderbuffer.new(self, opts)
+    end
+
+    def framebuffer(opts)
+      Resources::Framebuffer.new(self, opts)
+    end
+
+    def call_gl(name, *args)
+      return nil unless @gl
+
+      Util.gl_call(@gl, name, *args)
+    end
+
+    def gl_supports?(name)
+      return false unless @gl
+
+      snake_name = Util.underscore(name)
+      @gl.respond_to?(name) || @gl.respond_to?(snake_name)
+    end
+
+    def gl_constant(name)
+      Util.gl_const(name, gl: @gl)
+    end
+
     private
+
+    def default_state_manager
+      return NoopStateManager.new unless defined?(StateManager)
+
+      StateManager.new(gl: @gl)
+    end
 
     def setup_default_window
       return if @window

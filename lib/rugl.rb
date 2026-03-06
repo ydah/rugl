@@ -29,4 +29,13 @@ end
 
 require_relative "rugl/dynamic"
 require_relative "rugl/util"
+require_relative "rugl/state_manager"
+require_relative "rugl/shader"
+require_relative "rugl/resources/base"
+require_relative "rugl/resources/buffer"
+require_relative "rugl/resources/elements"
+require_relative "rugl/resources/texture"
+require_relative "rugl/resources/renderbuffer"
+require_relative "rugl/resources/framebuffer"
+require_relative "rugl/resources/vao"
 require_relative "rugl/context"
