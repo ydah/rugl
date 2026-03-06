@@ -49,12 +49,14 @@ module Rugl
       @tick = 0
       @running = false
       @destroyed = false
+      @compiler = nil
 
       setup_default_window if auto_init
     end
 
-    def command(_opts)
-      raise NotImplementedError, "Rugl::CommandCompiler is not loaded yet"
+    def command(opts)
+      @compiler ||= CommandCompiler.new(self)
+      @compiler.compile(opts)
     end
 
     def frame(max_frames: nil, &block)
