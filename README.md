@@ -12,7 +12,8 @@ Rugl lets you declare draw commands as immutable hashes and execute them with dy
 
 ### System dependencies
 
-`rugl` needs GLFW + OpenGL development libraries.
+`rugl` itself depends on OpenGL bindings.  
+If you want to create a default window/context via GLFW, install GLFW + OpenGL development libraries.
 
 ```bash
 # Ubuntu / Debian
@@ -32,6 +33,8 @@ Or in your `Gemfile`:
 
 ```ruby
 gem "rugl", git: "https://github.com/ydah/rugl"
+# Optional: default window/context backend
+gem "glfw"
 ```
 
 ## Quick Start
