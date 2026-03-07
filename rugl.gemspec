@@ -8,7 +8,7 @@ Gem::Specification.new do |spec|
   spec.authors = ["Yudai Takada"]
   spec.email = ["t.yudai92@gmail.com"]
 
-  spec.summary = "Functional OpenGL for Ruby inspired by regl"
+  spec.summary = "Functional OpenGL for Ruby"
   spec.description = "Declarative OpenGL 4.x commands, explicit GPU resources, and state-diffed rendering for Ruby."
   spec.homepage = "https://github.com/ydah/rugl"
   spec.license = "MIT"
