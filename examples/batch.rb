@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "rugl"
+require_relative "example_helper"
 
 rugl = Rugl.create(width: 960, height: 640, title: "Rugl Batch")
 

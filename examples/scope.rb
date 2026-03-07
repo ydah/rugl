@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "rugl"
+require_relative "example_helper"
 
 rugl = Rugl.create(width: 800, height: 600, title: "Rugl Scope")
 

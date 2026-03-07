@@ -482,20 +482,14 @@ module Rugl
     end
 
     def load_gl_backend
-      require "opengl-bindings"
-      return GL if Object.const_defined?(:GL)
-
-      nil
-    rescue StandardError
+      Backends::OpenGLBindingsGL.load
+    rescue LoadError, StandardError
       nil
     end
 
     def load_glfw_backend
-      require "glfw"
-      return GLFW if Object.const_defined?(:GLFW)
-
-      nil
-    rescue StandardError
+      Backends::OpenGLBindingsGLFW.load
+    rescue LoadError, StandardError
       nil
     end
 
