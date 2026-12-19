@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference Guide | rugl</title>
+  <meta name="description" content="Functional, command-oriented OpenGL for Ruby.">
+  <link rel="icon" href="../gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="../"><img src="../gem.svg" width="36" height="36" alt="">rugl</a>
+    <a href="https://github.com/ydah/rugl">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main class="manual">
+  <aside><details open><summary>On this page</summary>
+<a href="#current-feature-set">Current Feature Set</a>
+<a href="#quick-start">Quick Start</a>
+<a href="#core-concepts">Core Concepts</a>
+<a href="#resources">Resources</a>
+<a href="#headless-and-injected-backends">Headless And Injected Backends</a>
+<a href="#examples">Examples</a>
+</details></aside>
+  <article>
+    <h1>Reference Guide</h1>
+    <p>Examples and options from the <a href="https://github.com/ydah/rugl#readme">rugl README on main</a>. Check the <a href="https://rubygems.org/gems/rugl">published version</a> for release availability.</p>
+<h2 id="current-feature-set">Current Feature Set</h2>
+<ul>
+<li><code>Rugl.create</code> builds a rendering context and can bootstrap a default GLFW window/context</li>
+<li><code>rugl.command(...)</code> compiles reusable draw commands from shader source plus draw/state options</li>
+<li>dynamic values can come from runtime props, frame context, scoped props, or procs</li>
+<li>commands support single draws, batched draws, indexed draws, instancing, scoped execution, and framebuffer targets</li>
+<li>GPU resources include buffers, element buffers, textures, renderbuffers, and framebuffers</li>
+<li>render state diffing covers <code>depth</code>, <code>blend</code>, <code>stencil</code>, <code>scissor</code>, <code>cull</code>, <code>polygon_offset</code>, <code>color_mask</code>, <code>front_face</code>, <code>line_width</code>, <code>dither</code>, <code>sample</code>, and <code>viewport</code></li>
+<li>context helpers include <code>clear</code>, <code>read</code>, <code>limits</code>, and <code>has_extension?</code></li>
+</ul>
+<h2 id="quick-start">Quick Start</h2>
+<pre><code class="language-ruby">require &quot;rugl&quot;
+
+rugl = Rugl.create(width: 800, height: 600, title: &quot;Rugl Triangle&quot;)
+
+draw_triangle = rugl.command(
+  vert: &lt;&lt;~GLSL,
+    #version 410 core
+    layout(location = 0) in vec2 position;
+    void main() {
+      gl_Position = vec4(position, 0.0, 1.0);
+    }
+  GLSL
+  frag: &lt;&lt;~GLSL,
+    #version 410 core
+    uniform vec4 color;
+    out vec4 fragColor;
+    void main() {
+      fragColor = color;
+    }
+  GLSL
+  attributes: {
+    position: rugl.buffer([[-2, -2], [4, -2], [4, 4]])
+  },
+  uniforms: {
+    color: Rugl.prop(:color)
+  },
+  count: 3
+)
+
+rugl.frame do |ctx|
+  rugl.clear(color: [0.0, 0.0, 0.0, 1.0], depth: 1.0)
+
+  t = ctx[:time]
+  draw_triangle.call(
+    color: [Math.cos(t), Math.sin(t * 0.8), Math.cos(t * 0.3), 1.0]
+  )
+end
+</code></pre>
+<h2 id="core-concepts">Core Concepts</h2>
+<h3>Context</h3>
+<p><code>Rugl.create(**opts)</code> returns a <code>Rugl::Context</code>.</p>
+<p>Important context options:</p>
+<ul>
+<li><code>width:</code>, <code>height:</code>, <code>title:</code> control the default GLFW window</li>
+<li><code>version:</code> defaults to <code>[4, 1]</code></li>
+<li><code>profile:</code> defaults to <code>:core</code></li>
+<li><code>samples:</code> enables multisample hints when GLFW is available</li>
+<li><code>debug:</code> enables shader/program/GL error checks</li>
+<li><code>gl:</code>, <code>glfw:</code>, and <code>window:</code> let you inject your own backends</li>
+<li><code>auto_init: false</code> disables default backend/window setup</li>
+</ul>
+<p>Useful context methods:</p>
+<ul>
+<li><code>rugl.command(opts)</code> compiles a command</li>
+<li><code>rugl.frame(max_frames: nil) { |ctx| ... }</code> runs the frame loop</li>
+<li><code>rugl.clear(color: nil, depth: nil, stencil: nil)</code> clears active buffers</li>
+<li><code>rugl.read(x: 0, y: 0, width: nil, height: nil)</code> reads RGBA pixels into a binary string</li>
+<li><code>rugl.limits</code> queries a few common GL limits</li>
+<li><code>rugl.has_extension?(&quot;GL_EXT_name&quot;)</code> checks extension support</li>
+<li><code>rugl.destroy</code> destroys the window/context and warns about leaked resources</li>
+</ul>
+<p>If no window is present, <code>frame</code> runs a single iteration by default. That makes <code>auto_init: false</code> useful for tests and offscreen/headless flows.</p>
+<h3>Commands</h3>
+<p>Commands are compiled once and executed many times:</p>
+<pre><code class="language-ruby">draw = rugl.command(
+  vert: &quot;...&quot;,
+  frag: &quot;...&quot;,
+  attributes: { position: rugl.buffer([...]) },
+  uniforms: { color: Rugl.prop(:color) },
+  count: 3,
+  primitive: :triangles,
+  depth: { enable: true },
+  blend: { enable: true }
+)
+
+draw.call(color: [1, 0, 0, 1])
+draw.call([{ color: [1, 0, 0, 1] }, { color: [0, 1, 0, 1] }])
+</code></pre>
+<p>Supported top-level command keys:</p>
+<ul>
+<li>shaders: <code>:vert</code>, <code>:frag</code></li>
+<li>draw inputs: <code>:attributes</code>, <code>:uniforms</code>, <code>:elements</code></li>
+<li>draw params: <code>:count</code>, <code>:primitive</code>, <code>:offset</code>, <code>:instances</code></li>
+<li>targets: <code>:framebuffer</code></li>
+<li>state: <code>:depth</code>, <code>:blend</code>, <code>:stencil</code>, <code>:scissor</code>, <code>:cull</code>, <code>:polygon_offset</code>, <code>:color_mask</code>, <code>:front_face</code>, <code>:line_width</code>, <code>:dither</code>, <code>:sample</code>, <code>:viewport</code></li>
+</ul>
+<p>Programs are cached per context by identical vertex/fragment shader source pairs.</p>
+<h3>Dynamic Values</h3>
+<p>Rugl resolves dynamic values at draw time:</p>
+<pre><code class="language-ruby">Rugl.prop(:color)       # runtime props passed to command.call
+Rugl.context(:time)     # per-frame context from rugl.frame
+Rugl.this(:model)       # current scoped/merged props
+-&gt; { 1.0 }              # arity 0
+-&gt;(ctx) { ctx[:tick] }  # arity 1
+-&gt;(ctx, props) { ... }  # arity 2+
+</code></pre>
+<p>Dynamic markers can be used in uniforms, attributes, draw params, framebuffer targets, and state blocks.</p>
+<h3>Scoped Execution</h3>
+<p>Passing a block to <code>command.call</code> turns the command into a scope. The command applies its state and props, then child commands inherit those merged props through <code>Rugl.this(...)</code> and normal prop lookup.</p>
+<pre><code class="language-ruby">scope.call(color: [1, 0.5, 0.2, 1]) do
+  child.call
+end
+</code></pre>
+<h2 id="resources">Resources</h2>
+<h3>Buffers</h3>
+<pre><code class="language-ruby">positions = rugl.buffer([[-1, -1], [1, -1], [0, 1]])
+dynamic = rugl.buffer(data: [0, 1, 2, 3], usage: :dynamic, type: :float)
+empty = rugl.buffer(byte_length: 4096, usage: :stream)
+</code></pre>
+<p><code>buffer</code> accepts either raw array data, an integer byte size, or a hash with <code>data:</code>, <code>byte_length:</code>, <code>usage:</code>, and <code>type:</code>.</p>
+<h3>Element Buffers</h3>
+<pre><code class="language-ruby">indices = rugl.elements(data: [0, 1, 2], type: :uint16, primitive: :triangles)
+</code></pre>
+<p><code>elements</code> accepts raw index data or a hash with <code>data:</code>, <code>usage:</code>, <code>type:</code>, and <code>primitive:</code>.</p>
+<h3>Textures</h3>
+<pre><code class="language-ruby">texture = rugl.texture(
+  width: 256,
+  height: 256,
+  data: Array.new(256 * 256 * 4, 255),
+  min_filter: :linear,
+  mag_filter: :linear,
+  wrap_s: :clamp_to_edge,
+  wrap_t: :clamp_to_edge,
+  mipmap: true
+)
+</code></pre>
+<p>Current texture support is intentionally small:</p>
+<ul>
+<li><code>Texture</code> expects a hash source with <code>width:</code> and <code>height:</code></li>
+<li>pixel data can be raw binary or array-like numeric data</li>
+<li><code>format:</code> currently supports <code>:rgba</code></li>
+<li>loading image files by path is not built in</li>
+</ul>
+<h3>Renderbuffers and Framebuffers</h3>
+<pre><code class="language-ruby">depth = rugl.renderbuffer(width: 512, height: 512, format: :depth_component24)
+
+fbo = rugl.framebuffer(
+  width: 512,
+  height: 512,
+  color: true,
+  depth: depth
+)
+</code></pre>
+<p>Framebuffer defaults:</p>
+<ul>
+<li><code>color: true</code> creates and owns an RGBA texture attachment</li>
+<li><code>depth: true</code> creates and owns a depth renderbuffer</li>
+<li><code>stencil:</code> defaults to <code>false</code></li>
+<li><code>depth_stencil:</code> can be used instead of separate depth/stencil attachments</li>
+</ul>
+<p>Framebuffer instances expose <code>color_attachment</code>, <code>depth_attachment</code>, <code>stencil_attachment</code>, <code>depth_stencil_attachment</code>, <code>use</code>, <code>bind</code>, <code>unbind</code>, <code>resize</code>, and <code>destroy</code>.</p>
+<h2 id="headless-and-injected-backends">Headless And Injected Backends</h2>
+<p>You can skip GLFW/window creation and inject your own GL backend:</p>
+<pre><code class="language-ruby">require &quot;rugl&quot;
+
+gl = MyOpenGLBackend
+rugl = Rugl.create(gl: gl, auto_init: false, width: 256, height: 256)
+
+draw = rugl.command(
+  vert: &quot;...&quot;,
+  frag: &quot;...&quot;,
+  count: 0
+)
+
+rugl.frame(max_frames: 1) do
+  draw.call
+end
+
+pixels = rugl.read(width: 256, height: 256)
+</code></pre>
+<p>This is also how most of the test suite exercises the library: with a fake GL backend rather than a real window.</p>
+<h2 id="examples">Examples</h2>
+<p>Examples assume <code>glfw</code> is installed and available.</p>
+<pre><code class="language-bash">bundle exec ruby examples/triangle.rb
+bundle exec ruby examples/batch.rb
+bundle exec ruby examples/framebuffer.rb
+bundle exec ruby examples/scope.rb
+</code></pre>
+<ul>
+<li><code>examples/triangle.rb</code>: minimal animated triangle</li>
+<li><code>examples/batch.rb</code>: batched draws with per-instance props</li>
+<li><code>examples/framebuffer.rb</code>: offscreen render target and texture feedback</li>
+<li><code>examples/scope.rb</code>: scoped props/state inheritance</li>
+</ul>
+  </article>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/rugl">RubyGems</a>
+  <a href="https://github.com/ydah/rugl#readme">README</a>
+  <a href="https://github.com/ydah/rugl/issues">Issues</a>
+</footer>
+</body>
+</html>

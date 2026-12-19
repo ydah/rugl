@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Draw with OpenGL commands | rugl</title>
+  <meta name="description" content="Functional, command-oriented OpenGL for Ruby.">
+  <link rel="icon" href="./gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="./"><img src="./gem.svg" width="36" height="36" alt="">rugl</a>
+    <a href="./reference/">Reference Guide</a><a href="https://github.com/ydah/rugl">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main>
+  <div class="intro">
+    <h1>Draw with OpenGL commands</h1>
+    <p>Functional, command-oriented OpenGL for Ruby.</p>
+    <div class="actions">
+      <a class="primary" href="#start">Get started <span aria-hidden="true">→</span></a>
+      <a href="./reference/">Reference Guide</a>
+    </div>
+  </div>
+  <div class="start" id="start">
+    <section>
+      <h2>Quick start</h2>
+      <p>Install from RubyGems with Ruby ≥ 3.1.0.</p>
+      <pre><code>gem install rugl</code></pre>
+      <a href="https://github.com/ydah/rugl#installation">Installation on GitHub</a>
+      <a href="https://rubygems.org/gems/rugl">Releases on RubyGems</a>
+    </section>
+    <section class="example">
+      <h2>Example <small>Ruby</small></h2>
+      <pre tabindex="0"><code>draw = rugl.command(
+  vert: "...",
+  frag: "...",
+  attributes: { position: rugl.buffer([...]) },
+  uniforms: { color: Rugl.prop(:color) },
+  count: 3,
+  primitive: :triangles,
+  depth: { enable: true },
+  blend: { enable: true }
+)
+
+draw.call(color: [1, 0, 0, 1])
+draw.call([{ color: [1, 0, 0, 1] }, { color: [0, 1, 0, 1] }])</code></pre>
+      <a href="https://github.com/ydah/rugl#core-concepts">View example on main <span aria-hidden="true">↗</span></a>
+    </section>
+  </div>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/rugl">RubyGems</a>
+  <a href="https://github.com/ydah/rugl#readme">README</a>
+  <a href="https://github.com/ydah/rugl/issues">Issues</a>
+</footer>
+</body>
+</html>
